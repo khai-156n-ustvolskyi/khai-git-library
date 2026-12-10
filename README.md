@@ -7,11 +7,16 @@
 
 | Модуль | Вміст |
 |---|---|
-| `library-api` | інтерфейси `Book`, `Reader`, `LibraryManagementSystem` і винятки |
+| `library-api` (Core) | інтерфейси `Book`, `Reader`, `LibraryManagementSystem`, `CatalogStorage` і винятки |
 | `library-core` | реалізації інтерфейсів і unit-тести |
 | `library-app` | консольний інтерфейс бібліотекаря |
+| `library-storage` | збереження каталогу у CSV (з ЛП2) |
+| `library-tests` | тестовий проєкт тестувальника (з ЛП2) |
 
 Збірка: `mvn verify`; запуск: `java -jar library-app/target/library.jar`.
+
+Документи: технічне завдання — [`docs/tz.md`](docs/tz.md), план тестування — `docs/test-plan.md`.
+План завдань — issues і віхи М1–М6 цього сховища.
 
 ## Ролі та гілки
 
@@ -24,6 +29,8 @@
 | Розробник-1 (`SimpleBook`, `SimpleReader`) | `dev/book-reader` | `[Розробник-1]` |
 | Розробник-2 (`InMemoryLibrary`, консоль) | `dev/library-system` | `[Розробник-2]` |
 | Тестувальник (unit-тести, виправлення дефектів) | `test/unit-tests` | `[Тестувальник]` |
+| Розробник-1, ЛП2 (`library-storage`, команди save/load) | `dev/storage` | `[Розробник-1]` |
+| Тестувальник, ЛП2 (`library-tests`, план тестування) | `test/library-tests` | `[Тестувальник]` |
 
 ## Стан розробки
 
@@ -34,3 +41,6 @@
 | `InMemoryLibrary` | Розробник-2 | готово |
 | Консольний інтерфейс | Розробник-2 | готово |
 | Unit-тести | Тестувальник | готово (17 тестів) |
+| ТЗ, віхи, `CatalogStorage` (ЛП2) | Тімлід | готово |
+| Збереження каталогу, ФВ-7 (ЛП2) | Розробник-1 | у процесі |
+| Тестовий проєкт і план тестування (ЛП2) | Тестувальник | у процесі |
