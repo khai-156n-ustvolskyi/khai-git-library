@@ -4,6 +4,7 @@ import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 import java.util.List;
 
 import ua.khai.library.api.Book;
@@ -12,6 +13,7 @@ import ua.khai.library.api.LibraryManagementSystem;
 import ua.khai.library.core.InMemoryLibrary;
 import ua.khai.library.core.SimpleBook;
 import ua.khai.library.core.SimpleReader;
+import ua.khai.library.storage.CsvCatalogStorage;
 
 /**
  * Консольний інтерфейс бібліотекаря. Команди читаються по рядку, поля розділяються «;».
@@ -26,6 +28,7 @@ public class Main {
               return ISBN;номер                 повернути книгу
               find title|author|year;текст      пошук
               books | available | readers       списки
+              save каталог | load каталог       зберегти / завантажити каталог (CSV)
               help | exit""";
 
     private final LibraryManagementSystem library;
@@ -93,6 +96,17 @@ public class Main {
                 case "books" -> print(library.getAllBooks());
                 case "available" -> print(library.findAvailable());
                 case "readers" -> library.getAllReaders().forEach(r -> out.println("  " + r));
+                case "save" -> {
+                    need(f, 1);
+                    new CsvCatalogStorage(Path.of(f[0])).save(library);
+                    out.println("Каталог збережено: " + f[0]);
+                }
+                case "load" -> {
+                    need(f, 1);
+                    new CsvCatalogStorage(Path.of(f[0])).load(library);
+                    out.println("Каталог завантажено: книг — " + library.getAllBooks().size()
+                            + ", читачів — " + library.getAllReaders().size());
+                }
                 case "help" -> out.println(HELP);
                 case "exit" -> {
                     return false;
