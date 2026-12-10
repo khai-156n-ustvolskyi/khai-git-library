@@ -42,6 +42,9 @@ public class InMemoryLibrary implements LibraryManagementSystem {
         Book book = book(isbn);
         Reader reader = reader(readerId);
         if (!book.isAvailable()) {
+            if (reader.getBorrowedBooks().contains(book)) {
+                throw new BookNotAvailableException("Книга «" + book.getTitle() + "» уже є у читача " + reader.getName());
+            }
             throw new BookNotAvailableException("Книгу «" + book.getTitle() + "» уже видано іншому читачу");
         }
         book.setAvailable(false);
