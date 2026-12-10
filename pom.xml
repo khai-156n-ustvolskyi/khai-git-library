@@ -14,6 +14,7 @@
     <module>library-api</module>
     <module>library-core</module>
     <module>library-app</module>
+    <module>library-storage</module>
     <module>library-tests</module>
   </modules>
 
@@ -33,6 +34,11 @@
       <dependency>
         <groupId>ua.khai.library</groupId>
         <artifactId>library-core</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>ua.khai.library</groupId>
+        <artifactId>library-storage</artifactId>
         <version>${project.version}</version>
       </dependency>
       <dependency>

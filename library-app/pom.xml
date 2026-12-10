@@ -20,6 +20,10 @@
       <groupId>ua.khai.library</groupId>
       <artifactId>library-core</artifactId>
     </dependency>
+    <dependency>
+      <groupId>ua.khai.library</groupId>
+      <artifactId>library-storage</artifactId>
+    </dependency>
   </dependencies>
 
   <build>
