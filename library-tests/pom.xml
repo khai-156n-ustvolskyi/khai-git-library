@@ -21,6 +21,10 @@
       <artifactId>library-core</artifactId>
     </dependency>
     <dependency>
+      <groupId>ua.khai.library</groupId>
+      <artifactId>library-storage</artifactId>
+    </dependency>
+    <dependency>
       <groupId>org.junit.jupiter</groupId>
       <artifactId>junit-jupiter</artifactId>
     </dependency>
