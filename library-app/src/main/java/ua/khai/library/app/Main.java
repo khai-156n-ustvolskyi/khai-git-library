@@ -1,0 +1,120 @@
+package ua.khai.library.app;
+
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+
+import ua.khai.library.api.Book;
+import ua.khai.library.api.LibraryException;
+import ua.khai.library.api.LibraryManagementSystem;
+import ua.khai.library.core.InMemoryLibrary;
+import ua.khai.library.core.SimpleBook;
+import ua.khai.library.core.SimpleReader;
+
+/**
+ * Консольний інтерфейс бібліотекаря. Команди читаються по рядку, поля розділяються «;».
+ */
+public class Main {
+
+    static final String HELP = """
+            Команди (поля через «;»):
+              book ISBN;назва;автор;рік         додати книгу
+              reader номер;ім'я;адреса;контакт  зареєструвати читача
+              issue ISBN;номер                  видати книгу
+              return ISBN;номер                 повернути книгу
+              find title|author|year;текст      пошук
+              books | available | readers       списки
+              help | exit""";
+
+    private final LibraryManagementSystem library;
+    private final PrintStream out;
+
+    Main(LibraryManagementSystem library, PrintStream out) {
+        this.library = library;
+        this.out = out;
+    }
+
+    public static void main(String[] args) throws Exception {
+        PrintStream out = new PrintStream(System.out, true, StandardCharsets.UTF_8);
+        Main app = new Main(new InMemoryLibrary(), out);
+        out.println("Система керування бібліотекою. help — список команд.");
+        BufferedReader in = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8));
+        String line;
+        while ((line = in.readLine()) != null) {
+            out.println("> " + line);
+            if (!app.execute(line.trim())) {
+                break;
+            }
+        }
+    }
+
+    /** Виконує одну команду; повертає false для exit. */
+    boolean execute(String line) {
+        if (line.isEmpty()) {
+            return true;
+        }
+        int sp = line.indexOf(' ');
+        String cmd = sp < 0 ? line : line.substring(0, sp);
+        String[] f = sp < 0 ? new String[0] : line.substring(sp + 1).split("\\s*;\\s*");
+        try {
+            switch (cmd) {
+                case "book" -> {
+                    need(f, 4);
+                    library.addBook(new SimpleBook(f[0], f[1], f[2], Integer.parseInt(f[3])));
+                    out.println("Книгу додано");
+                }
+                case "reader" -> {
+                    need(f, 2);
+                    library.registerReader(new SimpleReader(f[0], f[1],
+                            f.length > 2 ? f[2] : "", f.length > 3 ? f[3] : ""));
+                    out.println("Читача зареєстровано");
+                }
+                case "issue" -> {
+                    need(f, 2);
+                    library.issueBook(f[0], f[1]);
+                    out.println("Книгу видано");
+                }
+                case "return" -> {
+                    need(f, 2);
+                    library.returnBook(f[0], f[1]);
+                    out.println("Книгу повернуто");
+                }
+                case "find" -> {
+                    need(f, 2);
+                    print(switch (f[0]) {
+                        case "title" -> library.findByTitle(f[1]);
+                        case "author" -> library.findByAuthor(f[1]);
+                        case "year" -> library.findByYear(Integer.parseInt(f[1]));
+                        default -> throw new IllegalArgumentException("Критерій пошуку: title, author або year");
+                    });
+                }
+                case "books" -> print(library.getAllBooks());
+                case "available" -> print(library.findAvailable());
+                case "readers" -> library.getAllReaders().forEach(r -> out.println("  " + r));
+                case "help" -> out.println(HELP);
+                case "exit" -> {
+                    return false;
+                }
+                default -> out.println("Невідома команда: " + cmd + " (help — список команд)");
+            }
+        } catch (LibraryException | IllegalArgumentException e) {
+            out.println("Помилка: " + e.getMessage());
+        }
+        return true;
+    }
+
+    private void print(List<Book> list) {
+        if (list.isEmpty()) {
+            out.println("  (нічого не знайдено)");
+        }
+        list.forEach(b -> out.println("  " + b));
+    }
+
+    private static void need(String[] f, int n) {
+        if (f.length < n) {
+            throw new IllegalArgumentException("Недостатньо полів (потрібно " + n + "), див. help");
+        }
+    }
+}
