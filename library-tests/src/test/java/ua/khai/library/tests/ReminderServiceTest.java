@@ -69,17 +69,23 @@ class ReminderServiceTest {
     @CsvSource({
         "день терміну,     0, 0",
         "наступний день,   1, 1",
+        "через 10 днів,   10, 1",
     })
     void remindsOnlyAfterDueDate(String label, int daysAfterDue, int expected) {
         journal.open("978-1", "R1");
         ReminderService.Result r = service.remind(DUE.plusDays(daysAfterDue));
         assertEquals(new ReminderService.Result(expected, 0, 0), r);
+        verify(channel, times(expected)).send(eq("+380000000001"), anyString());
     }
 
     @Test // ТВ-37
     void messageNamesReaderBookDueDateAndDaysOverdue() {
         journal.open("978-2", "R2");
         service.remind(DUE.plusDays(8));
+        ArgumentCaptor<String> text = ArgumentCaptor.forClass(String.class);
+        verify(channel).send(eq("olena@example.com"), text.capture());
+        assertEquals("Олена Коваль, книгу «Тигролови» треба було повернути до 2026-12-02 (прострочено днів: 8)."
+                + " Поверніть її, будь ласка, до бібліотеки.", text.getValue());
     }
 
     @Test // ТВ-38
@@ -88,6 +94,7 @@ class ReminderServiceTest {
         journal.open("978-2", "R1");
         journal.close("978-2", "R1");
         assertEquals(new ReminderService.Result(0, 1, 0), service.remind(DUE.plusDays(5)));
+        verifyNoInteractions(channel);
     }
 
     @Test // ТВ-39
@@ -97,12 +104,14 @@ class ReminderServiceTest {
         journal.open("978-1", "R1");
         journal.open("978-2", "R2");
         assertEquals(new ReminderService.Result(1, 0, 1), service.remind(DUE.plusDays(1)));
+        verify(channel).send(eq("olena@example.com"), anyString());
     }
 
     @Test // ТВ-40
     void nothingOverdueSendsNothingAndNullDependenciesAreRejected() {
         journal.open("978-1", "R1");
         assertEquals(new ReminderService.Result(0, 0, 0), service.remind(DAY));
+        verifyNoInteractions(channel);
         assertThrows(NullPointerException.class, () -> new ReminderService(library, journal, null));
     }
 }

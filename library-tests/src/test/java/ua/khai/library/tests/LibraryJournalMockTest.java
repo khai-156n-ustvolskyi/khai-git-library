@@ -50,13 +50,19 @@ class LibraryJournalMockTest {
         assertThrows(BookNotAvailableException.class, () -> library.issueBook("978-1", "R2"));
         assertThrows(LibraryException.class, () -> library.returnBook("978-1", "R2"));
         library.returnBook("978-1", "R1");
+        verify(journal).open("978-1", "R1");
+        verify(journal).close("978-1", "R1");
+        verifyNoMoreInteractions(journal);
     }
 
     @ParameterizedTest(name = "видача {0} читачу {1} → NotFoundException, журнал не змінено") // ТВ-42
     @CsvSource({
         "978-9, R1",
+        "978-1, R9",
     })
     void failedIssueDoesNotTouchJournal(String isbn, String reader) {
         assertThrows(NotFoundException.class, () -> library.issueBook(isbn, reader));
+        verify(journal, never()).open(anyString(), anyString());
+        verifyNoInteractions(journal);
     }
 }

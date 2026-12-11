@@ -60,6 +60,7 @@ class MainMockTest {
         // Фабрика повертає макет сховища для каталогу «cat» (Розробник-1)
         when(storages.apply(Path.of("cat"))).thenReturn(storage);
         String out = console.run(main, "save cat");
+        verify(storage).save(library);
         assertTrue(out.contains("Каталог збережено: cat"), out);
     }
 
@@ -76,11 +77,13 @@ class MainMockTest {
     @ParameterizedTest(name = "«{0}» → remind({1})") // ТВ-46
     @CsvSource({
         "remind,             2026-12-10",
+        "remind 2026-12-20,  2026-12-20",
     })
     void remindPassesDateAndPrintsResult(String command, String expectedDate) {
         // Макет сервісу повертає підсумок розсилки (Розробник-1)
         when(reminders.remind(LocalDate.parse(expectedDate))).thenReturn(new ReminderService.Result(2, 1, 0));
         String out = console.run(main, command);
+        verify(reminders).remind(LocalDate.parse(expectedDate));
         assertTrue(out.contains("Надіслано: 2, без контакту: 1, помилок: 0"), out);
     }
 }

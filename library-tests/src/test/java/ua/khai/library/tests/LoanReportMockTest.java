@@ -51,10 +51,14 @@ class LoanReportMockTest {
     @CsvSource({
         "2026-11-01, 2026-11-30, 5, R1=3;R2=1;R3=1",
         "2026-11-10, 2026-11-20, 2, R1=2;R2=1",
+        "2026-11-20, 2026-11-20, 5, R1=1;R3=1",
+        "2026-12-01, 2026-12-31, 1, R2=1",
+        "2026-10-01, 2026-10-31, 5, ''",
     })
     void topReadersForPeriod(String from, String to, int limit, String expected) {
         String actual = report.topReaders(LocalDate.parse(from), LocalDate.parse(to), limit).stream()
                 .map(c -> c.key() + "=" + c.count()).collect(Collectors.joining(";"));
         assertEquals(expected, actual);
+        verify(journal).all();
     }
 }
