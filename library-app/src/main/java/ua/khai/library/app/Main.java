@@ -66,7 +66,7 @@ public class Main {
     public static void main(String[] args) throws Exception {
         PrintStream out = new PrintStream(System.out, true, StandardCharsets.UTF_8);
         LoanJournal journal = new LoanJournal(clock(System.getProperty("library.today")));
-        Main app = new Main(new InMemoryLibrary(journal), journal, CsvCatalogStorage::new, out);
+        Main app = new Main(new InMemoryLibrary(journal), journal, dir -> new CsvCatalogStorage(dir, journal), out);
         out.println("Система керування бібліотекою. help — список команд.");
         BufferedReader in = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8));
         String line;
