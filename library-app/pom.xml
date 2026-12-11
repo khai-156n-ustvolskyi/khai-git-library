@@ -24,6 +24,15 @@
       <groupId>ua.khai.library</groupId>
       <artifactId>library-storage</artifactId>
     </dependency>
+    <!-- ЛП6: модульні тести консолі з макетами -->
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.mockito</groupId>
+      <artifactId>mockito-junit-jupiter</artifactId>
+    </dependency>
   </dependencies>
 
   <build>
