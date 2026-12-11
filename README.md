@@ -15,7 +15,8 @@
 
 Збірка: `mvn verify`; запуск: `java -jar library-app/target/library.jar`.
 
-Документи: технічне завдання — [`docs/tz.md`](docs/tz.md), план тестування — [`docs/test-plan.md`](docs/test-plan.md).
+Документи: технічне завдання — [`docs/tz.md`](docs/tz.md), план тестування — [`docs/test-plan.md`](docs/test-plan.md),
+процедура роботи з stash, rebase, patch, cherry-pick і amend — [`docs/git-workflow.md`](docs/git-workflow.md).
 План завдань — дошка GitHub Projects «Бібліотека: план робіт», issues і віхи М1–М6 цього сховища.
 
 ## Ролі та гілки
@@ -44,3 +45,4 @@
 | ТЗ, віхи, `CatalogStorage` (ЛП2) | Тімлід | готово |
 | Збереження каталогу, ФВ-7 (ЛП2) | Розробник-1 | готово (дефект #12 виправлено) |
 | Тестовий проєкт і план тестування (ЛП2) | Тестувальник | готово (13 тестів, docs/test-plan.md) |
+| Процедура роботи з Git (ЛП3) | Тімлід | готово |
