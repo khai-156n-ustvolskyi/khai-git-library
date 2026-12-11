@@ -6,8 +6,10 @@ import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.function.Function;
 
 import ua.khai.library.api.Book;
+import ua.khai.library.api.CatalogStorage;
 import ua.khai.library.api.LibraryException;
 import ua.khai.library.api.LibraryManagementSystem;
 import ua.khai.library.core.InMemoryLibrary;
@@ -17,6 +19,7 @@ import ua.khai.library.storage.CsvCatalogStorage;
 
 /**
  * Консольний інтерфейс бібліотекаря. Команди читаються по рядку, поля розділяються «;».
+ * Залежності отримує через конструктор (ЛП4); створюються вони лише в {@link #main}.
  */
 public class Main {
 
@@ -34,16 +37,23 @@ public class Main {
               help | exit""";
 
     private final LibraryManagementSystem library;
+    private final Function<Path, ? extends CatalogStorage> storages;
     private final PrintStream out;
 
-    Main(LibraryManagementSystem library, PrintStream out) {
+    /**
+     * @param library система, з якою працює консоль
+     * @param storages фабрика сховища: каталог, вказаний у команді save/load, → сховище цього каталогу
+     * @param out куди виводити відповіді
+     */
+    Main(LibraryManagementSystem library, Function<Path, ? extends CatalogStorage> storages, PrintStream out) {
         this.library = library;
+        this.storages = storages;
         this.out = out;
     }
 
     public static void main(String[] args) throws Exception {
         PrintStream out = new PrintStream(System.out, true, StandardCharsets.UTF_8);
-        Main app = new Main(new InMemoryLibrary(), out);
+        Main app = new Main(new InMemoryLibrary(), CsvCatalogStorage::new, out);
         out.println("Система керування бібліотекою. help — список команд.");
         BufferedReader in = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8));
         String line;
@@ -110,12 +120,12 @@ public class Main {
                 case "readers" -> library.getAllReaders().forEach(r -> out.println("  " + r));
                 case "save" -> {
                     need(f, 1);
-                    new CsvCatalogStorage(Path.of(f[0])).save(library);
+                    storages.apply(Path.of(f[0])).save(library);
                     out.println("Каталог збережено: " + f[0]);
                 }
                 case "load" -> {
                     need(f, 1);
-                    new CsvCatalogStorage(Path.of(f[0])).load(library);
+                    storages.apply(Path.of(f[0])).load(library);
                     out.println("Каталог завантажено: книг — " + library.getAllBooks().size()
                             + ", читачів — " + library.getAllReaders().size());
                 }
