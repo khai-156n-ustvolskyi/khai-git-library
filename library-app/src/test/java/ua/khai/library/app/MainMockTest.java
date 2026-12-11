@@ -14,7 +14,6 @@ import java.util.function.Function;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -32,14 +31,17 @@ import ua.khai.library.core.ReminderService;
  * Консоль Main (ЛП4, ЛП5, ЛП6) з макетами сховища, фабрики сховища і сервісу нагадувань
  * (план тестування: ТВ-44…ТВ-46). Вивід перевіряється через клас-обгортку {@link ConsoleSession}.
  */
-@Disabled("Тест-пустушка: макети замінних класів додає розробник (#41)")
+@ExtendWith(MockitoExtension.class)
 class MainMockTest {
 
     private static final LocalDate DAY = LocalDate.of(2026, 12, 10);
 
-    // TODO(розробник): ініціалізувати макет
+    // Макети замінних класів (Розробник-1)
+    @Mock
     private CatalogStorage storage;
+    @Mock
     private Function<Path, CatalogStorage> storages;
+    @Mock
     private ReminderService reminders;
 
     private final ConsoleSession console = new ConsoleSession();
@@ -55,14 +57,17 @@ class MainMockTest {
 
     @Test // ТВ-44
     void saveUsesStorageCreatedForTypedDirectory() {
-        // TODO(розробник): ініціалізувати макет
+        // Фабрика повертає макет сховища для каталогу «cat» (Розробник-1)
+        when(storages.apply(Path.of("cat"))).thenReturn(storage);
         String out = console.run(main, "save cat");
         assertTrue(out.contains("Каталог збережено: cat"), out);
     }
 
     @Test // ТВ-45
     void storageErrorIsShownAndConsoleKeepsWorking() {
-        // TODO(розробник): ініціалізувати макет
+        // Макет сховища кидає помилку під час завантаження (Розробник-1)
+        when(storages.apply(any())).thenReturn(storage);
+        doThrow(new StorageException("Файл не знайдено: x\\readers.csv")).when(storage).load(library);
         String out = console.run(main, "load x", "books");
         assertTrue(out.contains("Помилка: Файл не знайдено: x\\readers.csv"), out);
         assertTrue(out.contains("(нічого не знайдено)"), out);
@@ -73,7 +78,8 @@ class MainMockTest {
         "remind,             2026-12-10",
     })
     void remindPassesDateAndPrintsResult(String command, String expectedDate) {
-        // TODO(розробник): ініціалізувати макет
+        // Макет сервісу повертає підсумок розсилки (Розробник-1)
+        when(reminders.remind(LocalDate.parse(expectedDate))).thenReturn(new ReminderService.Result(2, 1, 0));
         String out = console.run(main, command);
         assertTrue(out.contains("Надіслано: 2, без контакту: 1, помилок: 0"), out);
     }
