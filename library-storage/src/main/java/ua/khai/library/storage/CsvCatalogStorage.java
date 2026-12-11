@@ -6,6 +6,8 @@ import java.io.IOException;
 import java.nio.charset.CharacterCodingException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -19,24 +21,37 @@ import ua.khai.library.api.LibraryManagementSystem;
 import ua.khai.library.api.Reader;
 import ua.khai.library.api.StorageException;
 import ua.khai.library.core.InMemoryLibrary;
+import ua.khai.library.core.Loan;
+import ua.khai.library.core.LoanJournal;
 import ua.khai.library.core.SimpleBook;
 import ua.khai.library.core.SimpleReader;
 
 /**
  * Зберігає каталог у два файли CSV (UTF-8) у заданому каталозі:
  * {@code readers.csv} — читачі, {@code books.csv} — книги і номер читача, у якого книга на руках.
+ * Якщо сховищу передано журнал видач, він зберігається у {@code loans.csv} (ФВ-9, #29).
  */
 public class CsvCatalogStorage implements CatalogStorage {
 
     static final String READERS = "readers.csv";
     static final String BOOKS = "books.csv";
+    static final String LOANS = "loans.csv";
     private static final String READERS_HEADER = "id;name;address;contact";
     private static final String BOOKS_HEADER = "isbn;title;author;year;reader";
+    private static final String LOANS_HEADER = "isbn;reader;issued;due;returned";
 
     private final Path dir;
+    private final LoanJournal journal;
 
+    /** Сховище без журналу видач: лише читачі й книги. */
     public CsvCatalogStorage(Path dir) {
+        this(dir, null);
+    }
+
+    /** Сховище, що зберігає й відновлює також журнал видач. */
+    public CsvCatalogStorage(Path dir, LoanJournal journal) {
         this.dir = Objects.requireNonNull(dir, "каталог");
+        this.journal = journal;
     }
 
     @Override
@@ -60,6 +75,15 @@ public class CsvCatalogStorage implements CatalogStorage {
             Files.createDirectories(dir);
             Files.write(dir.resolve(READERS), readers, UTF_8);
             Files.write(dir.resolve(BOOKS), books, UTF_8);
+            if (journal != null) {
+                List<String> loans = new ArrayList<>();
+                loans.add(LOANS_HEADER);
+                for (Loan l : journal.all()) {
+                    loans.add(Csv.join(l.isbn(), l.readerId(), l.issued().toString(), l.due().toString(),
+                            l.returned() == null ? "" : l.returned().toString()));
+                }
+                Files.write(dir.resolve(LOANS), loans, UTF_8);
+            }
         } catch (IOException e) {
             throw new StorageException("Не вдалося зберегти каталог у " + dir + ": " + e.getMessage(), e);
         }
@@ -74,8 +98,30 @@ public class CsvCatalogStorage implements CatalogStorage {
         List<String[]> books = read(BOOKS, 5);
         // Спершу перевіряємо весь каталог у тимчасовій системі: якщо файл пошкоджено,
         // цільова система лишається порожньою (ФВ-7, дефект #12).
+        // Журнал читається до заповнення системи: пошкоджений loans.csv теж не змінює її.
+        // Каталог без loans.csv (збережений до М5) завантажується, видачі отримують сьогоднішню дату.
+        List<Loan> loans = journal != null && Files.isRegularFile(dir.resolve(LOANS)) ? loans() : null;
         fill(new InMemoryLibrary(), readers, books);
         fill(library, readers, books);
+        if (loans != null) {
+            journal.restore(loans);
+        }
+    }
+
+    private List<Loan> loans() {
+        List<Loan> out = new ArrayList<>();
+        for (String[] f : read(LOANS, 5)) {
+            out.add(new Loan(f[0], f[1], date(f[2]), date(f[3]), f[4].isEmpty() ? null : date(f[4])));
+        }
+        return out;
+    }
+
+    private static LocalDate date(String s) {
+        try {
+            return LocalDate.parse(s.trim());
+        } catch (DateTimeParseException e) {
+            throw new StorageException(LOANS + ": некоректна дата " + s, e);
+        }
     }
 
     private static void fill(LibraryManagementSystem library, List<String[]> readers, List<String[]> books) {

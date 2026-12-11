@@ -51,6 +51,12 @@ public class LoanJournal {
         throw new IllegalStateException("У журналі немає відкритої видачі книги " + isbn + " читачу " + readerId);
     }
 
+    /** Замінює записи журналу збереженими раніше (завантаження каталогу, #29). */
+    public void restore(List<Loan> saved) {
+        loans.clear();
+        loans.addAll(saved);
+    }
+
     /** Усі записи в порядку видачі. */
     public List<Loan> all() {
         return List.copyOf(loans);
