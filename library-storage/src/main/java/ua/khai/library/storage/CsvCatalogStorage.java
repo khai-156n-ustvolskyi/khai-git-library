@@ -54,6 +54,11 @@ public class CsvCatalogStorage implements CatalogStorage {
         this.journal = journal;
     }
 
+    /**
+     * Тестові набори даних: порожня система; книги й читачі з {@code ;} і лапками в полях; видана книга;
+     * сховище з журналом і без нього (є чи немає {@code loans.csv}); каталог, який не можна створити.
+     * У тестах консолі це сховище замінює макет {@code CatalogStorage}.
+     */
     @Override
     public void save(LibraryManagementSystem library) {
         Map<String, String> holder = new HashMap<>();
@@ -89,6 +94,10 @@ public class CsvCatalogStorage implements CatalogStorage {
         }
     }
 
+    /**
+     * Тестові набори даних: збережений раніше каталог; непорожня система; відсутній файл; рядок з неправильною
+     * кількістю полів; рік поза межами; файл не в UTF-8; каталог без {@code loans.csv}; некоректна дата в {@code loans.csv}.
+     */
     @Override
     public void load(LibraryManagementSystem library) {
         if (!library.getAllBooks().isEmpty() || !library.getAllReaders().isEmpty()) {
