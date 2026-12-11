@@ -19,6 +19,7 @@ import ua.khai.library.api.LibraryManagementSystem;
 import ua.khai.library.core.InMemoryLibrary;
 import ua.khai.library.core.Loan;
 import ua.khai.library.core.LoanJournal;
+import ua.khai.library.core.LoanReport;
 import ua.khai.library.core.SimpleBook;
 import ua.khai.library.core.SimpleReader;
 import ua.khai.library.storage.CsvCatalogStorage;
@@ -40,25 +41,30 @@ public class Main {
               remove-reader номер               вилучити читача (без книг)
               loans                             журнал видач
               overdue [РРРР-ММ-ДД]              прострочені видачі на сьогодні або на дату
+              report-books                      кількість видач кожної книги
+              report-readers від;до[;N]         N найактивніших читачів за період (типово 5)
               books | available | readers       списки
               save каталог | load каталог       зберегти / завантажити каталог (CSV)
               help | exit""";
 
     private final LibraryManagementSystem library;
     private final LoanJournal journal;
+    private final LoanReport reports;
     private final Function<Path, ? extends CatalogStorage> storages;
     private final PrintStream out;
 
     /**
      * @param library система, з якою працює консоль
      * @param journal журнал видач цієї системи
+     * @param reports звіти за цим журналом
      * @param storages фабрика сховища: каталог, вказаний у команді save/load, → сховище цього каталогу
      * @param out куди виводити відповіді
      */
-    Main(LibraryManagementSystem library, LoanJournal journal, Function<Path, ? extends CatalogStorage> storages,
-            PrintStream out) {
+    Main(LibraryManagementSystem library, LoanJournal journal, LoanReport reports,
+            Function<Path, ? extends CatalogStorage> storages, PrintStream out) {
         this.library = library;
         this.journal = journal;
+        this.reports = reports;
         this.storages = storages;
         this.out = out;
     }
@@ -66,7 +72,8 @@ public class Main {
     public static void main(String[] args) throws Exception {
         PrintStream out = new PrintStream(System.out, true, StandardCharsets.UTF_8);
         LoanJournal journal = new LoanJournal(clock(System.getProperty("library.today")));
-        Main app = new Main(new InMemoryLibrary(journal), journal, dir -> new CsvCatalogStorage(dir, journal), out);
+        Main app = new Main(new InMemoryLibrary(journal), journal, new LoanReport(journal),
+                dir -> new CsvCatalogStorage(dir, journal), out);
         out.println("Система керування бібліотекою. help — список команд.");
         BufferedReader in = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8));
         String line;
@@ -134,6 +141,21 @@ public class Main {
                     out.println("Прострочені видачі на " + on + ":");
                     printLoans(journal.overdueOn(on), on);
                 }
+                case "report-books" -> {
+                    out.println("Видачі за книгами:");
+                    printCounts(reports.issuesPerBook(), isbn -> library.getAllBooks().stream()
+                            .filter(b -> b.getIsbn().equals(isbn)).map(Book::getTitle).findFirst().orElse("(списана)"));
+                }
+                case "report-readers" -> {
+                    need(f, 2);
+                    LocalDate from = date(f[0]);
+                    LocalDate to = date(f[1]);
+                    int limit = f.length > 2 ? count(f[2]) : 5;
+                    List<LoanReport.Count> top = reports.topReaders(from, to, limit);
+                    out.println("Найактивніші читачі за " + from + " — " + to + ":");
+                    printCounts(top, id -> library.getAllReaders().stream()
+                            .filter(r -> r.getId().equals(id)).map(r -> r.getName()).findFirst().orElse("(вилучений)"));
+                }
                 case "books" -> print(library.getAllBooks());
                 case "available" -> print(library.findAvailable());
                 case "readers" -> library.getAllReaders().forEach(r -> out.println("  " + r));
@@ -165,6 +187,22 @@ public class Main {
             out.println("  (нічого не знайдено)");
         }
         list.forEach(b -> out.println("  " + b));
+    }
+
+    /** Рядки звіту: ключ, назва (книги або читача) і кількість видач. */
+    private void printCounts(List<LoanReport.Count> counts, Function<String, String> name) {
+        if (counts.isEmpty()) {
+            out.println("  (нічого не знайдено)");
+        }
+        counts.forEach(c -> out.println("  " + c.key() + " | " + name.apply(c.key()) + " | видач: " + c.count()));
+    }
+
+    private static int count(String s) {
+        try {
+            return Integer.parseInt(s.trim());
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("Кількість читачів має бути цілим числом: " + s);
+        }
     }
 
     /** Журнал видач; якщо задано дату, показує, на скільки днів прострочено. */
