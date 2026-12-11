@@ -65,7 +65,7 @@ public class Main {
             switch (cmd) {
                 case "book" -> {
                     need(f, 4);
-                    library.addBook(new SimpleBook(f[0], f[1], f[2], Integer.parseInt(f[3])));
+                    library.addBook(new SimpleBook(f[0], f[1], f[2], year(f[3])));
                     out.println("Книгу додано");
                 }
                 case "reader" -> {
@@ -89,7 +89,7 @@ public class Main {
                     print(switch (f[0]) {
                         case "title" -> library.findByTitle(f[1]);
                         case "author" -> library.findByAuthor(f[1]);
-                        case "year" -> library.findByYear(Integer.parseInt(f[1]));
+                        case "year" -> library.findByYear(year(f[1]));
                         default -> throw new IllegalArgumentException("Критерій пошуку: title, author або year");
                     });
                 }
@@ -124,6 +124,15 @@ public class Main {
             out.println("  (нічого не знайдено)");
         }
         list.forEach(b -> out.println("  " + b));
+    }
+
+    /** Рік з рядка; нечислове значення — зрозуміле повідомлення замість «For input string» (ФВ-12). */
+    private static int year(String s) {
+        try {
+            return Integer.parseInt(s);
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("Рік має бути цілим числом: " + s);
+        }
     }
 
     private static void need(String[] f, int n) {
