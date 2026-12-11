@@ -27,6 +27,8 @@ public class Main {
               issue ISBN;номер                  видати книгу
               return ISBN;номер                 повернути книгу
               find title|author|year;текст      пошук
+              remove-book ISBN                  списати книгу (не на руках)
+              remove-reader номер               вилучити читача (без книг)
               books | available | readers       списки
               save каталог | load каталог       зберегти / завантажити каталог (CSV)
               help | exit""";
@@ -92,6 +94,16 @@ public class Main {
                         case "year" -> library.findByYear(year(f[1]));
                         default -> throw new IllegalArgumentException("Критерій пошуку: title, author або year");
                     });
+                }
+                case "remove-book" -> {
+                    need(f, 1);
+                    library.removeBook(f[0]);
+                    out.println("Книгу списано");
+                }
+                case "remove-reader" -> {
+                    need(f, 1);
+                    library.removeReader(f[0]);
+                    out.println("Читача вилучено");
                 }
                 case "books" -> print(library.getAllBooks());
                 case "available" -> print(library.findAvailable());
