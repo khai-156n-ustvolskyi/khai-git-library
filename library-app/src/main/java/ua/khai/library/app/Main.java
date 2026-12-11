@@ -20,6 +20,7 @@ import ua.khai.library.core.InMemoryLibrary;
 import ua.khai.library.core.Loan;
 import ua.khai.library.core.LoanJournal;
 import ua.khai.library.core.LoanReport;
+import ua.khai.library.core.ReminderService;
 import ua.khai.library.core.SimpleBook;
 import ua.khai.library.core.SimpleReader;
 import ua.khai.library.storage.CsvCatalogStorage;
@@ -43,6 +44,7 @@ public class Main {
               overdue [РРРР-ММ-ДД]              прострочені видачі на сьогодні або на дату
               report-books                      кількість видач кожної книги
               report-readers від;до[;N]         N найактивніших читачів за період (типово 5)
+              remind [РРРР-ММ-ДД]               нагадування читачам із простроченими книгами
               books | available | readers       списки
               save каталог | load каталог       зберегти / завантажити каталог (CSV)
               help | exit""";
@@ -50,6 +52,7 @@ public class Main {
     private final LibraryManagementSystem library;
     private final LoanJournal journal;
     private final LoanReport reports;
+    private final ReminderService reminders;
     private final Function<Path, ? extends CatalogStorage> storages;
     private final PrintStream out;
 
@@ -57,14 +60,16 @@ public class Main {
      * @param library система, з якою працює консоль
      * @param journal журнал видач цієї системи
      * @param reports звіти за цим журналом
+     * @param reminders нагадування читачам (ФВ-11)
      * @param storages фабрика сховища: каталог, вказаний у команді save/load, → сховище цього каталогу
      * @param out куди виводити відповіді
      */
-    Main(LibraryManagementSystem library, LoanJournal journal, LoanReport reports,
+    Main(LibraryManagementSystem library, LoanJournal journal, LoanReport reports, ReminderService reminders,
             Function<Path, ? extends CatalogStorage> storages, PrintStream out) {
         this.library = library;
         this.journal = journal;
         this.reports = reports;
+        this.reminders = reminders;
         this.storages = storages;
         this.out = out;
     }
@@ -72,7 +77,9 @@ public class Main {
     public static void main(String[] args) throws Exception {
         PrintStream out = new PrintStream(System.out, true, StandardCharsets.UTF_8);
         LoanJournal journal = new LoanJournal(clock(System.getProperty("library.today")));
-        Main app = new Main(new InMemoryLibrary(journal), journal, new LoanReport(journal),
+        InMemoryLibrary library = new InMemoryLibrary(journal);
+        ReminderService reminders = new ReminderService(library, journal, new ConsoleChannel(out));
+        Main app = new Main(library, journal, new LoanReport(journal), reminders,
                 dir -> new CsvCatalogStorage(dir, journal), out);
         out.println("Система керування бібліотекою. help — список команд.");
         BufferedReader in = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8));
@@ -155,6 +162,12 @@ public class Main {
                     out.println("Найактивніші читачі за " + from + " — " + to + ":");
                     printCounts(top, id -> library.getAllReaders().stream()
                             .filter(r -> r.getId().equals(id)).map(r -> r.getName()).findFirst().orElse("(вилучений)"));
+                }
+                case "remind" -> {
+                    LocalDate on = f.length > 0 ? date(f[0]) : journal.today();
+                    out.println("Нагадування за видачами, простроченими на " + on + ":");
+                    ReminderService.Result r = reminders.remind(on);
+                    out.println("Надіслано: " + r.sent() + ", без контакту: " + r.skipped() + ", помилок: " + r.failed());
                 }
                 case "books" -> print(library.getAllBooks());
                 case "available" -> print(library.findAvailable());
