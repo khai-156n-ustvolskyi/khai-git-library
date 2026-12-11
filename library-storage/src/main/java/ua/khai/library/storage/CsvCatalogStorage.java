@@ -3,6 +3,7 @@ package ua.khai.library.storage;
 import static java.nio.charset.StandardCharsets.UTF_8;
 
 import java.io.IOException;
+import java.nio.charset.CharacterCodingException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -105,6 +106,8 @@ public class CsvCatalogStorage implements CatalogStorage {
         List<String> lines;
         try {
             lines = Files.readAllLines(file, UTF_8);
+        } catch (CharacterCodingException e) {   // напр. CSV, збережений в Excel у кодуванні Windows-1251
+            throw new StorageException("Файл " + file + " не в кодуванні UTF-8: збережіть його як «CSV UTF-8»", e);
         } catch (IOException e) {
             throw new StorageException("Не вдалося прочитати " + file + ": " + e.getMessage(), e);
         }
