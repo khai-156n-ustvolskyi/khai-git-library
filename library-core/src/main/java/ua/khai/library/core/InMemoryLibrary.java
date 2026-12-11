@@ -62,6 +62,25 @@ public class InMemoryLibrary implements LibraryManagementSystem {
     }
 
     @Override
+    public void removeBook(String isbn) {
+        Book book = book(isbn);
+        if (!book.isAvailable()) {
+            throw new BookNotAvailableException("Книгу «" + book.getTitle() + "» не можна списати: вона на руках у читача");
+        }
+        books.remove(isbn);
+    }
+
+    @Override
+    public void removeReader(String readerId) {
+        Reader reader = reader(readerId);
+        if (!reader.getBorrowedBooks().isEmpty()) {
+            throw new LibraryException("Читача " + reader.getName() + " не можна вилучити: книг на руках — "
+                    + reader.getBorrowedBooks().size());
+        }
+        readers.remove(readerId);
+    }
+
+    @Override
     public List<Book> findByTitle(String text) {
         String q = text.toLowerCase(Locale.ROOT);
         return filter(b -> b.getTitle().toLowerCase(Locale.ROOT).contains(q));
