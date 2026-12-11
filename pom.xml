@@ -15,6 +15,7 @@
     <module>library-core</module>
     <module>library-app</module>
     <module>library-storage</module>
+    <module>library-tests</module>
   </modules>
 
   <properties>

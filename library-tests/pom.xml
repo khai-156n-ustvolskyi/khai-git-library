@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>ua.khai.library</groupId>
+    <artifactId>library</artifactId>
+    <version>1.0-SNAPSHOT</version>
+  </parent>
+  <artifactId>library-tests</artifactId>
+  <name>library-tests: тестовий проєкт (тестувальник)</name>
+
+  <dependencies>
+    <dependency>
+      <groupId>ua.khai.library</groupId>
+      <artifactId>library-api</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>ua.khai.library</groupId>
+      <artifactId>library-core</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>ua.khai.library</groupId>
+      <artifactId>library-storage</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+    </dependency>
+  </dependencies>
+</project>
