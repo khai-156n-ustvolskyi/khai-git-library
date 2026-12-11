@@ -5,18 +5,27 @@ import java.io.InputStreamReader;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.format.DateTimeParseException;
 import java.util.List;
+import java.util.function.Function;
 
 import ua.khai.library.api.Book;
+import ua.khai.library.api.CatalogStorage;
 import ua.khai.library.api.LibraryException;
 import ua.khai.library.api.LibraryManagementSystem;
 import ua.khai.library.core.InMemoryLibrary;
+import ua.khai.library.core.Loan;
+import ua.khai.library.core.LoanJournal;
 import ua.khai.library.core.SimpleBook;
 import ua.khai.library.core.SimpleReader;
 import ua.khai.library.storage.CsvCatalogStorage;
 
 /**
  * Консольний інтерфейс бібліотекаря. Команди читаються по рядку, поля розділяються «;».
+ * Залежності отримує через конструктор (ЛП4); створюються вони лише в {@link #main}.
  */
 public class Main {
 
@@ -29,21 +38,35 @@ public class Main {
               find title|author|year;текст      пошук
               remove-book ISBN                  списати книгу (не на руках)
               remove-reader номер               вилучити читача (без книг)
+              loans                             журнал видач
+              overdue [РРРР-ММ-ДД]              прострочені видачі на сьогодні або на дату
               books | available | readers       списки
               save каталог | load каталог       зберегти / завантажити каталог (CSV)
               help | exit""";
 
     private final LibraryManagementSystem library;
+    private final LoanJournal journal;
+    private final Function<Path, ? extends CatalogStorage> storages;
     private final PrintStream out;
 
-    Main(LibraryManagementSystem library, PrintStream out) {
+    /**
+     * @param library система, з якою працює консоль
+     * @param journal журнал видач цієї системи
+     * @param storages фабрика сховища: каталог, вказаний у команді save/load, → сховище цього каталогу
+     * @param out куди виводити відповіді
+     */
+    Main(LibraryManagementSystem library, LoanJournal journal, Function<Path, ? extends CatalogStorage> storages,
+            PrintStream out) {
         this.library = library;
+        this.journal = journal;
+        this.storages = storages;
         this.out = out;
     }
 
     public static void main(String[] args) throws Exception {
         PrintStream out = new PrintStream(System.out, true, StandardCharsets.UTF_8);
-        Main app = new Main(new InMemoryLibrary(), out);
+        LoanJournal journal = new LoanJournal(clock(System.getProperty("library.today")));
+        Main app = new Main(new InMemoryLibrary(journal), journal, CsvCatalogStorage::new, out);
         out.println("Система керування бібліотекою. help — список команд.");
         BufferedReader in = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8));
         String line;
@@ -105,17 +128,23 @@ public class Main {
                     library.removeReader(f[0]);
                     out.println("Читача вилучено");
                 }
+                case "loans" -> printLoans(journal.all(), null);
+                case "overdue" -> {
+                    LocalDate on = f.length > 0 ? date(f[0]) : journal.today();
+                    out.println("Прострочені видачі на " + on + ":");
+                    printLoans(journal.overdueOn(on), on);
+                }
                 case "books" -> print(library.getAllBooks());
                 case "available" -> print(library.findAvailable());
                 case "readers" -> library.getAllReaders().forEach(r -> out.println("  " + r));
                 case "save" -> {
                     need(f, 1);
-                    new CsvCatalogStorage(Path.of(f[0])).save(library);
+                    storages.apply(Path.of(f[0])).save(library);
                     out.println("Каталог збережено: " + f[0]);
                 }
                 case "load" -> {
                     need(f, 1);
-                    new CsvCatalogStorage(Path.of(f[0])).load(library);
+                    storages.apply(Path.of(f[0])).load(library);
                     out.println("Каталог завантажено: книг — " + library.getAllBooks().size()
                             + ", читачів — " + library.getAllReaders().size());
                 }
@@ -136,6 +165,37 @@ public class Main {
             out.println("  (нічого не знайдено)");
         }
         list.forEach(b -> out.println("  " + b));
+    }
+
+    /** Журнал видач; якщо задано дату, показує, на скільки днів прострочено. */
+    private void printLoans(List<Loan> loans, LocalDate on) {
+        if (loans.isEmpty()) {
+            out.println("  (нічого не знайдено)");
+        }
+        for (Loan l : loans) {
+            String state = on != null ? "прострочено днів: " + (on.toEpochDay() - l.due().toEpochDay())
+                    : l.isOpen() ? "на руках" : "повернуто " + l.returned();
+            out.println("  " + l.isbn() + " | " + l.readerId() + " | видано " + l.issued()
+                    + " | термін " + l.due() + " | " + state);
+        }
+    }
+
+    /**
+     * Годинник для журналу видач. Властивість {@code library.today=РРРР-ММ-ДД} фіксує дату —
+     * для ручної перевірки термінів; без неї — системний годинник.
+     */
+    static Clock clock(String today) {
+        ZoneId zone = ZoneId.systemDefault();
+        return today == null ? Clock.system(zone)
+                : Clock.fixed(LocalDate.parse(today).atStartOfDay(zone).toInstant(), zone);
+    }
+
+    private static LocalDate date(String s) {
+        try {
+            return LocalDate.parse(s);
+        } catch (DateTimeParseException e) {
+            throw new IllegalArgumentException("Дата має бути у форматі РРРР-ММ-ДД: " + s);
+        }
     }
 
     /** Рік з рядка; нечислове значення — зрозуміле повідомлення замість «For input string» (ФВ-12). */

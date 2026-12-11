@@ -1,10 +1,12 @@
 package ua.khai.library.core;
 
+import java.time.Clock;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.Predicate;
 
 import ua.khai.library.api.Book;
@@ -20,6 +22,22 @@ public class InMemoryLibrary implements LibraryManagementSystem {
 
     private final Map<String, Book> books = new LinkedHashMap<>();
     private final Map<String, Reader> readers = new LinkedHashMap<>();
+    private final LoanJournal journal;
+
+    /** Система з журналом видач за системним годинником (для тестів, яким дати не важливі). */
+    public InMemoryLibrary() {
+        this(new LoanJournal(Clock.systemDefaultZone()));
+    }
+
+    /** Впровадження через конструктор (ЛП4): журнал видач передає код, що створює систему. */
+    public InMemoryLibrary(LoanJournal journal) {
+        this.journal = Objects.requireNonNull(journal, "journal");
+    }
+
+    /** Журнал видач цієї системи (ФВ-9). */
+    public LoanJournal getJournal() {
+        return journal;
+    }
 
     @Override
     public void addBook(Book book) {
@@ -49,6 +67,7 @@ public class InMemoryLibrary implements LibraryManagementSystem {
         }
         book.setAvailable(false);
         reader.addBorrowedBook(book);
+        journal.open(isbn, readerId);
     }
 
     @Override
@@ -59,6 +78,7 @@ public class InMemoryLibrary implements LibraryManagementSystem {
             throw new LibraryException("Читач " + reader.getName() + " не брав книгу «" + book.getTitle() + "»");
         }
         book.setAvailable(true);
+        journal.close(isbn, readerId);
     }
 
     @Override
