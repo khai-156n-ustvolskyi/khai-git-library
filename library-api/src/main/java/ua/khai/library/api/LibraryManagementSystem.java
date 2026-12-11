@@ -27,6 +27,24 @@ public interface LibraryManagementSystem {
      */
     void returnBook(String isbn, String readerId);
 
+    /**
+     * Списує книгу з фонду (ФВ-8).
+     * @throws NotFoundException якщо книгу не знайдено
+     * @throws BookNotAvailableException якщо книга зараз на руках у читача
+     */
+    default void removeBook(String isbn) {
+        throw new UnsupportedOperationException("ФВ-8: списання книг ще не реалізовано");
+    }
+
+    /**
+     * Вилучає читача (ФВ-8).
+     * @throws NotFoundException якщо читача не знайдено
+     * @throws LibraryException якщо в читача є книги на руках
+     */
+    default void removeReader(String readerId) {
+        throw new UnsupportedOperationException("ФВ-8: вилучення читачів ще не реалізовано");
+    }
+
     /** Пошук за частиною назви (без урахування регістру). */
     List<Book> findByTitle(String text);
 
