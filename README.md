@@ -16,8 +16,8 @@
 Збірка: `mvn verify`; запуск: `java -jar library-app/target/library.jar`.
 
 Документи: технічне завдання — [`docs/tz.md`](docs/tz.md), план тестування — [`docs/test-plan.md`](docs/test-plan.md),
-процедура роботи з stash, rebase, patch, cherry-pick і amend — [`docs/git-workflow.md`](docs/git-workflow.md),
-впровадження залежностей — [`docs/di.md`](docs/di.md).
+процедура роботи з stash, rebase, patch, cherry-pick і amend — [`docs/process/git-workflow.md`](docs/process/git-workflow.md),
+впровадження залежностей — [`docs/design/di.md`](docs/design/di.md).
 План завдань — дошка GitHub Projects «Бібліотека: план робіт», issues і віхи М1–М6 цього сховища.
 
 ## Ролі та гілки
@@ -62,7 +62,7 @@
 | Процедура роботи з Git (ЛП3) | Тімлід | готово |
 | Списання книг і вилучення читачів, ФВ-8 (ЛП3) | Розробник-1 | готово |
 | Тести ФВ-8 і тестовий каталог (ЛП3) | Тестувальник | готово |
-| Аналіз DI, гілки `refactor/di` і `release/1.0` (ЛП4) | Тімлід | готово (docs/di.md) |
+| Аналіз DI, гілки `refactor/di` і `release/1.0` (ЛП4) | Тімлід | готово (docs/design/di.md) |
 | Рефакторинг DI, журнал видач ФВ-9 (ЛП4) | Розробник-2 | готово |
 | Виправлення 1.0.1: каталог не в UTF-8 (ЛП4) | Розробник-1 | готово (дефект #26) |
 | Тести незалежних класів (ЛП4) | Тестувальник | готово (план тестування 1.2) |
