@@ -13,9 +13,11 @@ import java.util.Objects;
 
 import ua.khai.library.api.Book;
 import ua.khai.library.api.CatalogStorage;
+import ua.khai.library.api.LibraryException;
 import ua.khai.library.api.LibraryManagementSystem;
 import ua.khai.library.api.Reader;
 import ua.khai.library.api.StorageException;
+import ua.khai.library.core.InMemoryLibrary;
 import ua.khai.library.core.SimpleBook;
 import ua.khai.library.core.SimpleReader;
 
@@ -69,16 +71,29 @@ public class CsvCatalogStorage implements CatalogStorage {
         }
         List<String[]> readers = read(READERS, 4);
         List<String[]> books = read(BOOKS, 5);
-        for (String[] r : readers) {
-            library.registerReader(new SimpleReader(r[0], r[1], r[2], r[3]));
-        }
-        for (String[] b : books) {
-            library.addBook(new SimpleBook(b[0], b[1], b[2], year(b[3])));
-        }
-        for (String[] b : books) {
-            if (!b[4].isEmpty()) {
-                library.issueBook(b[0], b[4]);
+        // Спершу перевіряємо весь каталог у тимчасовій системі: якщо файл пошкоджено,
+        // цільова система лишається порожньою (ФВ-7, дефект #12).
+        fill(new InMemoryLibrary(), readers, books);
+        fill(library, readers, books);
+    }
+
+    private static void fill(LibraryManagementSystem library, List<String[]> readers, List<String[]> books) {
+        try {
+            for (String[] r : readers) {
+                library.registerReader(new SimpleReader(r[0], r[1], r[2], r[3]));
             }
+            for (String[] b : books) {
+                library.addBook(new SimpleBook(b[0], b[1], b[2], year(b[3])));
+            }
+            for (String[] b : books) {
+                if (!b[4].isEmpty()) {
+                    library.issueBook(b[0], b[4]);
+                }
+            }
+        } catch (StorageException e) {
+            throw e;
+        } catch (LibraryException | IllegalArgumentException e) {
+            throw new StorageException("Пошкоджений каталог: " + e.getMessage(), e);
         }
     }
 
