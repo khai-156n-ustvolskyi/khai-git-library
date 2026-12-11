@@ -1,0 +1,80 @@
+package ua.khai.library.app;
+
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import java.nio.file.Path;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.util.function.Function;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import ua.khai.library.api.CatalogStorage;
+import ua.khai.library.api.StorageException;
+import ua.khai.library.core.InMemoryLibrary;
+import ua.khai.library.core.LoanJournal;
+import ua.khai.library.core.LoanReport;
+import ua.khai.library.core.ReminderService;
+
+/**
+ * Консоль Main (ЛП4, ЛП5, ЛП6) з макетами сховища, фабрики сховища і сервісу нагадувань
+ * (план тестування: ТВ-44…ТВ-46). Вивід перевіряється через клас-обгортку {@link ConsoleSession}.
+ */
+@Disabled("Тест-пустушка: макети замінних класів додає розробник (#41)")
+class MainMockTest {
+
+    private static final LocalDate DAY = LocalDate.of(2026, 12, 10);
+
+    // TODO(розробник): ініціалізувати макет
+    private CatalogStorage storage;
+    private Function<Path, CatalogStorage> storages;
+    private ReminderService reminders;
+
+    private final ConsoleSession console = new ConsoleSession();
+    private InMemoryLibrary library;
+    private Main main;
+
+    @BeforeEach
+    void setUp() {
+        LoanJournal journal = new LoanJournal(Clock.fixed(DAY.atStartOfDay(ZoneOffset.UTC).toInstant(), ZoneOffset.UTC));
+        library = new InMemoryLibrary(journal);
+        main = new Main(library, journal, new LoanReport(journal), reminders, storages, console.out());
+    }
+
+    @Test // ТВ-44
+    void saveUsesStorageCreatedForTypedDirectory() {
+        // TODO(розробник): ініціалізувати макет
+        String out = console.run(main, "save cat");
+        assertTrue(out.contains("Каталог збережено: cat"), out);
+    }
+
+    @Test // ТВ-45
+    void storageErrorIsShownAndConsoleKeepsWorking() {
+        // TODO(розробник): ініціалізувати макет
+        String out = console.run(main, "load x", "books");
+        assertTrue(out.contains("Помилка: Файл не знайдено: x\\readers.csv"), out);
+        assertTrue(out.contains("(нічого не знайдено)"), out);
+    }
+
+    @ParameterizedTest(name = "«{0}» → remind({1})") // ТВ-46
+    @CsvSource({
+        "remind,             2026-12-10",
+    })
+    void remindPassesDateAndPrintsResult(String command, String expectedDate) {
+        // TODO(розробник): ініціалізувати макет
+        String out = console.run(main, command);
+        assertTrue(out.contains("Надіслано: 2, без контакту: 1, помилок: 0"), out);
+    }
+}
