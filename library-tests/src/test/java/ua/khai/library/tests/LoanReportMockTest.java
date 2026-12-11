@@ -9,7 +9,6 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -24,10 +23,11 @@ import ua.khai.library.core.LoanReport;
  * Звіти ФВ-10 (ЛП5) з макетом журналу видач (план тестування: ТВ-43): макет повертає заданий список видач,
  * тест перебирає набори вхідних параметрів періоду й кількості.
  */
-@Disabled("Тест-пустушка: макети замінних класів додає розробник (#40)")
+@ExtendWith(MockitoExtension.class)
 class LoanReportMockTest {
 
-    // TODO(розробник): ініціалізувати макет
+    // Макет журналу видач (Розробник-2)
+    @Mock
     private LoanJournal journal;
 
     private LoanReport report;
@@ -39,7 +39,11 @@ class LoanReportMockTest {
 
     @BeforeEach
     void setUp() {
-        // TODO(розробник): ініціалізувати макет
+        // Журнал: R1 — 3 видачі, R2 — 2, R3 — 1 (Розробник-2)
+        when(journal.all()).thenReturn(List.of(
+                loan("R1", "2026-11-01"), loan("R1", "2026-11-10"), loan("R1", "2026-11-20"),
+                loan("R2", "2026-11-10"), loan("R2", "2026-12-01"),
+                loan("R3", "2026-11-20")));
         report = new LoanReport(journal);
     }
 

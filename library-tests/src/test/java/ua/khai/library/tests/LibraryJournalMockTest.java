@@ -9,7 +9,6 @@ import static org.mockito.Mockito.verifyNoMoreInteractions;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -28,10 +27,11 @@ import ua.khai.library.core.SimpleReader;
  * Залежний клас InMemoryLibrary (ЛП4) з макетом журналу видач (план тестування: ТВ-41, ТВ-42):
  * перевіряється, які виклики система робить у журнал.
  */
-@Disabled("Тест-пустушка: макети замінних класів додає розробник (#40)")
+@ExtendWith(MockitoExtension.class)
 class LibraryJournalMockTest {
 
-    // TODO(розробник): ініціалізувати макет
+    // Макет журналу видач (Розробник-2)
+    @Mock
     private LoanJournal journal;
 
     private InMemoryLibrary library;

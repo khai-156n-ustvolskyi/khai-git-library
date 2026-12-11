@@ -55,6 +55,10 @@ public class InMemoryLibrary implements LibraryManagementSystem {
         readers.put(reader.getId(), reader);
     }
 
+    /**
+     * Тестові набори даних (макет {@code LoanJournal}): видача доступної книги — один виклик {@code open};
+     * книга вже видана іншому чи цьому читачу, неіснуючі ISBN або читач — виняток і жодного виклику журналу.
+     */
     @Override
     public void issueBook(String isbn, String readerId) {
         Book book = book(isbn);
@@ -70,6 +74,10 @@ public class InMemoryLibrary implements LibraryManagementSystem {
         journal.open(isbn, readerId);
     }
 
+    /**
+     * Тестові набори даних (макет {@code LoanJournal}): повернення читачем, який брав книгу, — один виклик
+     * {@code close}; повернення читачем, який книги не брав, — {@code LibraryException} без виклику журналу.
+     */
     @Override
     public void returnBook(String isbn, String readerId) {
         Book book = book(isbn);

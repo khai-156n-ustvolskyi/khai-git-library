@@ -17,7 +17,6 @@ import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -37,14 +36,16 @@ import ua.khai.library.core.SimpleReader;
  * Нагадування, ФВ-11 (план тестування: ТВ-36…ТВ-40). Канал повідомлень і систему замінено макетами Mockito,
  * журнал — справжній, з годинником на 18.11.2026.
  */
-@Disabled("Тест-пустушка: макети замінних класів додає розробник (#40)")
+@ExtendWith(MockitoExtension.class)
 class ReminderServiceTest {
 
     private static final LocalDate DAY = LocalDate.of(2026, 11, 18);
     private static final LocalDate DUE = DAY.plusDays(14);
 
-    // TODO(розробник): ініціалізувати макет
+    // Макети замінних класів (Розробник-2)
+    @Mock
     private NotificationChannel channel;
+    @Mock
     private LibraryManagementSystem library;
 
     private LoanJournal journal;
@@ -53,7 +54,14 @@ class ReminderServiceTest {
     @BeforeEach
     void setUp() {
         journal = new LoanJournal(Clock.fixed(DAY.atStartOfDay(ZoneOffset.UTC).toInstant(), ZoneOffset.UTC));
-        // TODO(розробник): ініціалізувати макет
+        // Макет системи повертає трьох читачів (R3 без контакту) і дві книги (Розробник-2)
+        lenient().when(library.getAllReaders()).thenReturn(List.of(
+                new SimpleReader("R1", "Іван Петренко", "", "+380000000001"),
+                new SimpleReader("R2", "Олена Коваль", "", "olena@example.com"),
+                new SimpleReader("R3", "Петро Сидоренко", "", "")));
+        lenient().when(library.getAllBooks()).thenReturn(List.of(
+                new SimpleBook("978-1", "Кобзар", "Тарас Шевченко", 1840),
+                new SimpleBook("978-2", "Тигролови", "Іван Багряний", 1944)));
         service = new ReminderService(library, journal, channel);
     }
 
@@ -84,7 +92,8 @@ class ReminderServiceTest {
 
     @Test // ТВ-39
     void channelFailureForOneReaderDoesNotStopOthers() {
-        // TODO(розробник): ініціалізувати макет
+        // Макет каналу відмовляє для першого читача (Розробник-2)
+        doThrow(new NotificationException("SMS-шлюз недоступний")).when(channel).send(eq("+380000000001"), anyString());
         journal.open("978-1", "R1");
         journal.open("978-2", "R2");
         assertEquals(new ReminderService.Result(1, 0, 1), service.remind(DUE.plusDays(1)));
